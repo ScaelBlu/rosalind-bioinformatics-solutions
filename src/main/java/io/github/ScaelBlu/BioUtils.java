@@ -3,6 +3,7 @@ package io.github.ScaelBlu;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collector;
@@ -79,7 +80,7 @@ public class BioUtils {
                 .toString();
     }
 
-    //Excercise 4: Rabbits and Recurrence Relations
+    //Exercise 4: Rabbits and Recurrence Relations
     /**
      * Calculates the population in pairs. The individuals are immortal and each pair becomes sexually mature after one
      * month. Every mature pair produces male and female offspring according to the reproduction rate. The population starts
@@ -90,11 +91,11 @@ public class BioUtils {
      */
     public static long calculatePopulationAfterMonths(int months, int reproductionRate) {
         long initialPopulation = 1;
-        long matures = 0;
+        long mature = 0;
         for(int i = 1; i < months; i++) {
-            final long previouslyMatures = matures;
-            matures = initialPopulation;
-            initialPopulation += previouslyMatures * reproductionRate;
+            final long previouslyMature = mature;
+            mature = initialPopulation;
+            initialPopulation += previouslyMature * reproductionRate;
         }
         return initialPopulation;
     }
@@ -231,7 +232,6 @@ public class BioUtils {
     public static String mRnaTranslator(BufferedReader mRna, OpenReadingFrame frame,
                                         GeneticCodeType codeType, boolean terminateAtStop) {
         final Map<String, TranslationUnit> codonTable = getCodonTable(codeType);
-        System.out.println(codonTable);
         final StringBuffer codonBuilder = new StringBuffer();
         return mRna.lines()
                 .flatMapToInt(line -> line.strip().toUpperCase().chars())
@@ -337,6 +337,60 @@ public class BioUtils {
         }
 
         return processPositionMatrix(posMatrix, expectedLength);
+    }
+
+    //Exercise 11: Mortal Fibonacci Rabbit
+    /**
+     * Calculates the population of pairs. Each individual has a limited lifespan of {@code lifespan} periods. The
+     * individuals become sexually mature after one period and produce one male-female offspring pair every time. The
+     * population starts with one immature pair.
+     * @param periods the count of the growing period.
+     * @param lifespan the lifespan of the pairs measured in periods.
+     * @return the population size after the specified number of periods.
+     */
+    public static BigInteger calculateMortalFibonacciPopulation(int periods, int lifespan) {
+        final BigInteger[] ageGroups = new BigInteger[lifespan];
+        fillAgeGroups(ageGroups);
+
+        BigInteger offspring = BigInteger.ZERO;
+        for (int i = 2; i <= periods; i++) {
+            shiftAgeGroups(ageGroups);
+
+            final BigInteger matureOnes = Arrays.stream(ageGroups)
+                    .reduce(BigInteger.ZERO, BigInteger::add);
+
+            ageGroups[0] = offspring;
+
+            offspring = matureOnes;
+        }
+
+        return Arrays.stream(ageGroups)
+                .reduce(BigInteger.ZERO, BigInteger::add);
+    }
+
+    /**
+     * Initialize the starter population with one immature pair.
+     * @param ageGroups the population divided different age groups.
+     */
+    private static void fillAgeGroups(BigInteger[] ageGroups) {
+        for (int i = 0; i < ageGroups.length; i++) {
+            if (i == 0) {
+                ageGroups[i] = BigInteger.ONE;
+            } else {
+                ageGroups[i] = BigInteger.ZERO;
+            }
+        }
+    }
+
+    /**
+     * This method carries out the aging of the population. Each age group shifts to right. The oldest pairs die.
+     * @param ageGroups the population divided different age groups.
+     */
+    private static void shiftAgeGroups(BigInteger[] ageGroups) {
+        for (int j = ageGroups.length-1; j > 0; j--) {
+            ageGroups[j] = ageGroups[j-1];
+        }
+        ageGroups[0] = BigInteger.ZERO;
     }
 
     /**

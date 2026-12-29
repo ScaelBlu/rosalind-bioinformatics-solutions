@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,7 +33,7 @@ class BioUtilsTest {
     //Exercise 3: Complementing a Strand of DNA
     @Test
     void testReverseComplementingDna(@InputFile("/03-reverse-complementing-dna.txt") BufferedReader dna,
-                                @InputFile("/03-expected.txt") String complementer) {
+                                     @InputFile("/03-expected.txt") String complementer) {
         assertEquals(complementer, BioUtils.reverseComplementerOf(dna));
     }
 
@@ -50,7 +51,7 @@ class BioUtilsTest {
     @Test
     void testGCCountCalculation(@InputFile("/05-expected.txt") String expectedOutput,
                                 @InputFile("/05-rosalind-sample1.fasta") BufferedReader input) throws IOException {
-            assertEquals(expectedOutput, BioUtils.findHighestGcContent((input)));
+        assertEquals(expectedOutput, BioUtils.findHighestGcContent((input)));
     }
 
     //Exercise 6: Counting Point Mutations
@@ -84,9 +85,20 @@ class BioUtilsTest {
         assertEquals(List.of(2, 4, 10), BioUtils.findAllMotifs("GATATATGCATATACTT", "ATAT"));
     }
 
+    //Exercise 10: Consensus and Profile
     @Test
-    void testtest(@InputFile("/10-fasta-sequences.fasta") BufferedReader input,
-                  @InputFile("/10-expected-output.txt") String expected) throws IOException {
+    void testCreateConsensusSequence(@InputFile("/10-fasta-sequences.fasta") BufferedReader input,
+                                     @InputFile("/10-expected-output.txt") String expected) throws IOException {
         assertEquals(expected, BioUtils.createConsensusSequence(input));
+    }
+
+    //Exercise 11: Mortal Fibonacci Rabbit
+    @ParameterizedTest(name = "Expects {3} population with {2} lifespan after {1} month(s)")
+    @CsvFileSource(
+            resources = "/11-mortal-fibonacci-rabbit.txt",
+            delimiterString = " "
+    )
+    void testCalculateMortalFibonacciPopulation(int months, int lifespan, BigInteger expected) {
+        assertEquals(expected, BioUtils.calculateMortalFibonacciPopulation(months, lifespan));
     }
 }
