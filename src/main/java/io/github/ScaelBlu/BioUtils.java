@@ -211,13 +211,13 @@ public class BioUtils {
 
         final BigDecimal recRecPairs = new BigDecimal(MathUtils.combination(homoRecessives, 2));
 
-        final BigDecimal totalRecessiveOffsprings = recessivesFromHetHet
+        final BigDecimal totalRecessiveOffspring = recessivesFromHetHet
                 .add(recessivesFromRecHet)
                 .add(recRecPairs);
-        final BigDecimal totalDominantOffsprings = totalPairs
-                .subtract(totalRecessiveOffsprings);
+        final BigDecimal totalDominantOffspring = totalPairs
+                .subtract(totalRecessiveOffspring);
 
-        return totalDominantOffsprings.divide(totalPairs, scale, RoundingMode.HALF_UP);
+        return totalDominantOffspring.divide(totalPairs, scale, RoundingMode.HALF_UP);
     }
 
 //Exercise 8: Translating RNA into Protein
@@ -549,5 +549,24 @@ public class BioUtils {
             ageGroups[j] = ageGroups[j-1];
         }
         ageGroups[0] = BigInteger.ZERO;
+    }
+
+    //Exercise 13: Calculating Expected Offspring
+    /**
+     * This method simply calculates the expected number of offspring displaying the dominant phenotype under monogenic
+     * dominant-recessive inheritance. The input must contain the number of couples for each possible genotype
+     * combination: AA-AA, AA-Aa, AA-aa, Aa-Aa, Aa-aa, aa-aa respectively. Every couple has exactly two offspring.
+     * @param genotypePairs the number of couples for each possible genotype combination.
+     * @return the expected number of offspring displaying the dominant phenotype.
+     */
+    public static double calculateExpectedDominantOffspring(int[] genotypePairs) {
+        double AA_AA = genotypePairs[0] * 2 * 1.0;
+        double AA_Aa = genotypePairs[1] * 2 * 1.0;
+        double AA_aa = genotypePairs[2] * 2 * 1.0;
+        double Aa_Aa = genotypePairs[3] * 2 * 0.75;
+        double Aa_aa = genotypePairs[4] * 2 * 0.5;
+        double aa_aa = genotypePairs[5] * 2 * 0.0;
+
+        return AA_AA + AA_Aa + AA_aa + Aa_Aa + Aa_aa + aa_aa;
     }
 }

@@ -108,4 +108,12 @@ class BioUtilsTest {
               @InputFile("/12-dna-strings-collection.fasta") BufferedReader input) throws IOException {
         assertEquals(expectedOutput, BioUtils.findOverlappingSequences(input, 3));
     }
+
+    //Exercise 13: Calculating Expected Offspring
+    @Test
+    void testCalculateExpectedDominantOffspring() {
+        assertEquals(147733.5, BioUtils.calculateExpectedDominantOffspring(
+                new int[]{18564, 16118, 16881, 18835, 16355, 17182}
+        ));
+    }
 }
