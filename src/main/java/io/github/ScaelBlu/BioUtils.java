@@ -368,6 +368,89 @@ public class BioUtils {
                 .reduce(BigInteger.ZERO, BigInteger::add);
     }
 
+    //Exercise 12: Overlap Graphs
+    /**
+     * Finds overlapping ends among sequences in a FASTA file and prints the tags of the matching samples. The
+     * alignments are directional so tags are not interchangeable.
+     * @param fasta the reader of the FASTA file.
+     * @param overlap the number of overlapping nucleotides at both ends of the sequences.
+     * @return the tags of sequences with overlapping ends.
+     * @throws IOException if an I/O error occurs.
+     */
+    public static String findOverlappingSequences(BufferedReader fasta, int overlap) throws IOException {
+        final StringBuilder result = new StringBuilder();
+        final List<SequenceEnd> sequenceEnds = createSequenceEndsFromFasta(fasta, overlap);
+
+        for (int i = 0; i < sequenceEnds.size(); i++) {
+            final String suffix = sequenceEnds.get(i).suffix;
+            for (int j = 0; j < sequenceEnds.size(); j++) {
+                final String prefix = sequenceEnds.get(j).prefix;
+                if (i != j && suffix.equals(prefix)) {
+                    result.append(sequenceEnds.get(i).tag)
+                            .append(" ")
+                            .append(sequenceEnds.get(j).tag)
+                            .append("\n");
+                }
+            }
+        }
+
+        return result.toString().strip();
+    }
+
+    /**
+     * An immutable structure for sequence ends.
+     * @param tag the tag of the FASTA sample.
+     * @param prefix the first nucleotides of the sample.
+     * @param suffix the last nucleotides of the sample.
+     */
+    private record SequenceEnd(String tag, String prefix, String suffix){}
+
+    /**
+     * Processes the FASTA file and creates the list of DNA sequence prefixes and suffixes.
+     * @param fasta the reader of FASTA file.
+     * @param overlap the length of nucleotide prefixes and suffixes.
+     * @return the ArrayList of immutable SequenceEnd objects.
+     * @throws IOException if an I/O error occurs.
+     */
+    private static List<SequenceEnd> createSequenceEndsFromFasta(BufferedReader fasta, int overlap) throws IOException {
+        final List<SequenceEnd> sequenceEnds = new ArrayList<>();
+        String line;
+
+        String sequenceTag = "";
+        final StringBuilder sequenceBuilder = new StringBuilder();
+        while ((line = fasta.readLine()) != null) {
+            if (line.startsWith(">")) {
+                if (!sequenceBuilder.isEmpty()) {
+                    addSequenceEnd(sequenceEnds, sequenceTag, sequenceBuilder, overlap);
+                    sequenceBuilder.setLength(0);
+                }
+                sequenceTag = line.substring(1);
+            } else {
+                sequenceBuilder.append(line);
+            }
+        }
+        addSequenceEnd(sequenceEnds, sequenceTag, sequenceBuilder, overlap);
+        return sequenceEnds;
+    }
+
+    /**
+     * Creates a new SequenceEnd object based on the specified overlap and adds it to the list.
+     * @param sequenceEnds the list of immutable SequenceEnd objects to which new SequenceEnd objects are added.
+     * @param sequenceTag the FASTA tag of the sequence.
+     * @param sequenceBuilder the DNA sequence itself.
+     * @param overlap the number of overlapping nucleotides at both ends of the sequences.
+     */
+    private static void addSequenceEnd(List<SequenceEnd> sequenceEnds,
+                                       String sequenceTag,
+                                       StringBuilder sequenceBuilder,
+                                       int overlap) {
+        sequenceEnds.add(new SequenceEnd(
+                sequenceTag,
+                        sequenceBuilder.substring(0, overlap),
+                        sequenceBuilder.substring(sequenceBuilder.length()-overlap)
+        ));
+    }
+
     /**
      * Initialize the starter population with one immature pair.
      * @param ageGroups the population divided different age groups.

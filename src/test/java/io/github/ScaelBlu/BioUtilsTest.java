@@ -101,4 +101,11 @@ class BioUtilsTest {
     void testCalculateMortalFibonacciPopulation(int months, int lifespan, BigInteger expected) {
         assertEquals(expected, BioUtils.calculateMortalFibonacciPopulation(months, lifespan));
     }
+
+    //Exercise 12: Overlap Graphs
+    @Test
+    void testFindOverlappingSequences(@InputFile("/12-expected.txt") String expectedOutput,
+              @InputFile("/12-dna-strings-collection.fasta") BufferedReader input) throws IOException {
+        assertEquals(expectedOutput, BioUtils.findOverlappingSequences(input, 3));
+    }
 }
