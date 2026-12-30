@@ -15,7 +15,7 @@ public class BioUtils {
 
     public static final Set<Character> D_RIBONUCLEOTIDES = Set.of('T', 'A', 'G', 'C');
 
-    //Exercise 1: Counting DNA Nucleotides
+//Exercise 1: Counting DNA Nucleotides
     /**
      * Counts each nucleotide in the given DNA.
      * @param dna a DNA string reader.
@@ -40,7 +40,7 @@ public class BioUtils {
                 nucleotides.get('T').toString());
     }
 
-    //Exercise 2: Transcribing DNA into RNA
+//Exercise 2: Transcribing DNA into RNA
     /**
      * Transcribes the given DNA sense strand into RNA (not a real transcription!).
      * @param dna a DNA string reader.
@@ -52,7 +52,7 @@ public class BioUtils {
                 .collect(Collectors.joining());
     }
 
-    //Exercise 3: Complementing a Strand of DNA
+//Exercise 3: Complementing a Strand of DNA
     /**
      * Generates the reverse complementer of the given DNA strand.
      * @param dna a DNA string reader.
@@ -80,7 +80,7 @@ public class BioUtils {
                 .toString();
     }
 
-    //Exercise 4: Rabbits and Recurrence Relations
+//Exercise 4: Rabbits and Recurrence Relations
     /**
      * Calculates the population in pairs. The individuals are immortal and each pair becomes sexually mature after one
      * month. Every mature pair produces male and female offspring according to the reproduction rate. The population starts
@@ -100,7 +100,7 @@ public class BioUtils {
         return initialPopulation;
     }
 
-    //Exercise 5: Computing GC Content
+//Exercise 5: Computing GC Content
     /**
      * Finds the highest GC content among the sequences of the given FASTA file.
      * @param fasta the reader of the FASTA file
@@ -155,7 +155,7 @@ public class BioUtils {
         return highest;
     }
 
-    //Exercise 6: Counting Point Mutations
+//Exercise 6: Counting Point Mutations
     /**
      * Counts the Hamming distance (the number of point mutations) between two DNA strands.
      * @param strands reader of the two DNA strands to compare.
@@ -180,7 +180,7 @@ public class BioUtils {
         return hammingDistance;
     }
 
-    //Exercise 7: Mendel's First Law
+//Exercise 7: Mendel's First Law
     /**
      * Calculates the probability of offspring having a dominant phenotype in a conceptual population where the numbers
      * of homozygous dominant, heterozygous, and homozygous recessive individuals are given. Every individual is able to
@@ -220,7 +220,7 @@ public class BioUtils {
         return totalDominantOffsprings.divide(totalPairs, scale, RoundingMode.HALF_UP);
     }
 
-    //Exercise 8: Translating RNA into Protein
+//Exercise 8: Translating RNA into Protein
     /**
      * Translates an mRNA sequence into protein sequence.
      * @param mRna mRna string to translate.
@@ -276,7 +276,7 @@ public class BioUtils {
         return codonTable;
     }
 
-    //Exercise 9: Finding a Motif in DNA
+//Exercise 9: Finding a Motif in DNA
     /**
      * Finds all occurrence of the given motif in the given DNA sequence.
      * @param dnaSequence a DNA sequence to examine.
@@ -306,7 +306,7 @@ public class BioUtils {
         return findAllMotifs(sequence, motif);
     }
 
-    //Exercise 10: Consensus and Profile
+//Exercise 10: Consensus and Profile
     /**
      * Generates the consensus sequence based on the same length sequences of a given FASTA file. It creates a position
      * matrix as well which appears in the output. The matrix contains the counts of a nucleotide in a position in the
@@ -339,7 +339,82 @@ public class BioUtils {
         return processPositionMatrix(posMatrix, expectedLength);
     }
 
-    //Exercise 11: Mortal Fibonacci Rabbit
+    /**
+     * This method checks the length of a single FASTA sequence and compares it with the expected nucleotide count. The
+     * FASTA file must contain same length sequences.
+     * @param expectedLength the expected length of the sequences. It is equal to the length of the first sequence.
+     * @param sequence the actual sequence to check.
+     * @return the length of the first sequence to set it in the caller method.
+     */
+    private static int validateLength(int expectedLength, StringBuilder sequence) {
+        if (expectedLength == -1) {
+            return sequence.length();
+        }
+        if (sequence.length() != expectedLength) {
+            throw new IllegalArgumentException("Sequence must be the same length.");
+        }
+        return expectedLength;
+    }
+
+    /**
+     * Updates the position matrix by counting the nucleotides in each position.
+     * @param sequence the actual DNA sequence to process.
+     * @param posMatrix the position matrix with nucleotide keys to update.
+     */
+    private static void processSequence(StringBuilder sequence, Map<Character, int[]> posMatrix) {
+        final char[] nucleotides = sequence.toString().toUpperCase().toCharArray();
+        for (int i = 0; i < nucleotides.length; i++) {
+            if (!D_RIBONUCLEOTIDES.contains(nucleotides[i])) {
+                throw new IllegalArgumentException("Invalid nucleotide: %s".formatted(nucleotides[i]));
+            }
+            int[] positions = posMatrix.computeIfAbsent(nucleotides[i], _ -> new int[nucleotides.length]);
+            positions[i]++;
+        }
+    }
+
+    /**
+     * Creates the correct output based on the position matrix.
+     * @param matrix the matrix with the counts of nucleotides in each position.
+     * @param rowLength the length of a row of the matrix (the count of positions).
+     * @return a possible consensus sequence and the underlying position matrix.
+     */
+    private static String processPositionMatrix(Map<Character, int[]> matrix, int rowLength) {
+        final StringBuilder result = new StringBuilder(createConsensusMotif(matrix, rowLength));
+        matrix.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(nucPositions -> {
+                    result.append(nucPositions.getKey()).append(":");
+                    int[] positions = nucPositions.getValue();
+                    for (int count : positions) {
+                        result.append(" ").append(count);
+                    }
+                    result.append("\n");
+                });
+        return result.toString().strip();
+    }
+
+    /**
+     * Generates a possible consensus sequence based on the highest nucleotide count in each position.
+     * @param matrix the position matrix with the nucleotides ant their counts.
+     * @param rowLength the length of a row of the matrix (the count of positions).
+     * @return a possible consensus DNA string.
+     */
+    @SuppressWarnings({"ConstantConditions"})
+    private static String createConsensusMotif(Map<Character,int[]> matrix, int rowLength) {
+        final StringBuilder consensusMotif = new StringBuilder();
+        for (int i=0; i<rowLength; i++) {
+            Map.Entry<Character, int[]> highestOccurrence = null;
+            for (Map.Entry<Character, int[]> e : matrix.entrySet()) {
+                if (highestOccurrence == null || e.getValue()[i] > highestOccurrence.getValue()[i]) {
+                    highestOccurrence = e;
+                }
+            }
+            consensusMotif.append(highestOccurrence.getKey());
+        }
+        return consensusMotif.append("\n").toString();
+    }
+
+//Exercise 11: Mortal Fibonacci Rabbit
     /**
      * Calculates the population of pairs. Each individual has a limited lifespan of {@code lifespan} periods. The
      * individuals become sexually mature after one period and produce one male-female offspring pair every time. The
@@ -368,7 +443,7 @@ public class BioUtils {
                 .reduce(BigInteger.ZERO, BigInteger::add);
     }
 
-    //Exercise 12: Overlap Graphs
+//Exercise 12: Overlap Graphs
     /**
      * Finds overlapping ends among sequences in a FASTA file and prints the tags of the matching samples. The
      * alignments are directional so tags are not interchangeable.
@@ -474,79 +549,5 @@ public class BioUtils {
             ageGroups[j] = ageGroups[j-1];
         }
         ageGroups[0] = BigInteger.ZERO;
-    }
-
-    /**
-     * This method checks the length of a single FASTA sequence and compares it with the expected nucleotide count. The
-     * FASTA file must contain same length sequences.
-     * @param expectedLength the expected length of the sequences. It is equal to the length of the first sequence.
-     * @param sequence the actual sequence to check.
-     * @return the length of the first sequence to set it in the caller method.
-     */
-    private static int validateLength(int expectedLength, StringBuilder sequence) {
-        if (expectedLength == -1) {
-            return sequence.length();
-        }
-        if (sequence.length() != expectedLength) {
-            throw new IllegalArgumentException("Sequence must be the same length.");
-        }
-        return expectedLength;
-    }
-
-    /**
-     * Updates the position matrix by counting the nucleotides in each position.
-     * @param sequence the actual DNA sequence to process.
-     * @param posMatrix the position matrix with nucleotide keys to update.
-     */
-    private static void processSequence(StringBuilder sequence, Map<Character, int[]> posMatrix) {
-        final char[] nucleotides = sequence.toString().toUpperCase().toCharArray();
-        for (int i = 0; i < nucleotides.length; i++) {
-            if (!D_RIBONUCLEOTIDES.contains(nucleotides[i])) {
-                throw new IllegalArgumentException("Invalid nucleotide: %s".formatted(nucleotides[i]));
-            }
-            int[] positions = posMatrix.computeIfAbsent(nucleotides[i], _ -> new int[nucleotides.length]);
-            positions[i]++;
-        }
-    }
-
-    /**
-     * Creates the correct output based on the position matrix.
-     * @param matrix the matrix with the counts of nucleotides in each position.
-     * @param rowLength the length of a row of the matrix (the count of positions).
-     * @return a possible consensus sequence and the underlying position matrix.
-     */
-    private static String processPositionMatrix(Map<Character, int[]> matrix, int rowLength) {
-        final StringBuilder result = new StringBuilder(createConsensusMotif(matrix, rowLength));
-        matrix.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .forEach(nucPositions -> {
-                    result.append(nucPositions.getKey()).append(":");
-                    int[] positions = nucPositions.getValue();
-                    for (int count : positions) {
-                        result.append(" ").append(count);
-                    }
-                    result.append("\n");
-                });
-        return result.toString().strip();
-    }
-
-    /**
-     * Generates a possible consensus sequence based on the highest nucleotide count in each position.
-     * @param matrix the position matrix with the nucleotides ant their counts.
-     * @param rowLength the length of a row of the matrix (the count of positions).
-     * @return a possible consensus DNA string.
-     */
-    private static String createConsensusMotif(Map<Character,int[]> matrix, int rowLength) {
-        final StringBuilder consensusMotif = new StringBuilder();
-        for (int i=0; i<rowLength; i++) {
-            Map.Entry<Character, int[]> highestOccurrence = null;
-            for (Map.Entry<Character, int[]> e : matrix.entrySet()) {
-                if (highestOccurrence == null || e.getValue()[i] > highestOccurrence.getValue()[i]) {
-                    highestOccurrence = e;
-                }
-            }
-            consensusMotif.append(highestOccurrence.getKey());
-        }
-        return consensusMotif.append("\n").toString();
     }
 }
