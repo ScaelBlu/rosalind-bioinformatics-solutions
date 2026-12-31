@@ -116,4 +116,11 @@ class BioUtilsTest {
                 new int[]{18564, 16118, 16881, 18835, 16355, 17182}
         ));
     }
+
+    //Exercise 14: Finding a Shared Motif
+    @Test
+    void testFindSharedMotif(@InputFile("/test.fasta") BufferedReader fasta,
+                             @InputFile("/14-expected.txt") String expected) throws IOException {
+        assertEquals(expected, BioUtils.findFirstSharedMotif(fasta));
+    }
 }

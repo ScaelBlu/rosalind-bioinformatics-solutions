@@ -569,4 +569,75 @@ public class BioUtils {
 
         return AA_AA + AA_Aa + AA_aa + Aa_Aa + Aa_aa + aa_aa;
     }
+
+    //Exercise 14: Finding a Shared Motif
+    /**
+     * Finds the first longest common sequence among the FASTA sequences.
+     * @param fasta the reader used to read the FASTA file.
+     * @return the first longest shared motif found.
+     */
+    public static String findFirstSharedMotif(BufferedReader fasta) throws IOException {
+        final List<String> sequences = getSequencesFromFasta(fasta);
+
+        sequences.sort(Comparator.comparing(String::length));
+        final String shortestSequence = sequences.getFirst();
+
+        String sharedMotif = "";
+        for (int length = shortestSequence.length(); length != sharedMotif.length(); length--) {
+            final List<String> substrings = getSameLengthSubstrings(shortestSequence, length-1)
+                    .stream()
+                    .distinct()
+                    .sorted()
+                    .toList();
+            for (final String substring : substrings) {
+                if (sequences.stream().skip(1).allMatch(s -> s.contains(substring))) {
+                    sharedMotif = substring;
+                    break;
+                }
+            }
+        }
+
+        return sharedMotif;
+    }
+
+    /**
+     * Reads the DNA sequences from FASTA file.
+     * @param fasta the reader used to read the FASTA file.
+     * @return the DNA sequences in a list (without tags).
+     * @throws IOException if an I/O error occurs.
+     */
+    private static List<String> getSequencesFromFasta(BufferedReader fasta) throws IOException {
+        final List<String> sequences = new ArrayList<>();
+
+        String line;
+        final StringBuilder sequence = new StringBuilder();
+        while ((line = fasta.readLine()) != null) {
+            if (line.startsWith(">")) {
+                if (!sequence.isEmpty()) {
+                    sequences.add(sequence.toString());
+                    sequence.setLength(0);
+                }
+            } else {
+                sequence.append(line);
+            }
+        }
+        sequences.add(sequence.toString());
+        return sequences;
+    }
+
+    /**
+     * Creates all substrings of a given sequence with the specified length.
+     * @param sequence the input sequence to process.
+     * @param length the desired length of each substring.
+     * @return the list of substrings, each having the specified length.
+     */
+    private static List<String> getSameLengthSubstrings(String sequence, int length) {
+        final List<String> result = new ArrayList<>();
+
+        for (int shift = 0; shift <= sequence.length()-length; shift++) {
+            result.add(sequence.substring(shift, shift+length));
+        }
+
+        return result;
+    }
 }
