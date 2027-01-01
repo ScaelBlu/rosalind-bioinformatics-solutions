@@ -3,6 +3,7 @@ package io.github.ScaelBlu;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigInteger;
 
@@ -80,5 +81,25 @@ class MathUtilsTest {
     })
     void testRepeatedCombination(int n, int k, BigInteger expected) {
         assertEquals(expected, MathUtils.repeatedCombination(n, k));
+    }
+
+    @ParameterizedTest(name = "Assert that the {0}. Fibonacci number is {1}")
+    @CsvSource({
+            "0, 0",
+            "1, 1",
+            "2, 1",
+            "16, 987",
+            "92, 7540113804746346429"
+    })
+    void testGetFibonacciNumber(int n, long expected) {
+        assertEquals(expected, MathUtils.getFibonacciNumber(n));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 93})
+    void testGetFibonacciNumberWithIllegalArguments(int n) {
+        final IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> MathUtils.getFibonacciNumber(n));
+        assertEquals("Input must be between 0 and 92 (inclusive)", ex.getMessage());
     }
 }
