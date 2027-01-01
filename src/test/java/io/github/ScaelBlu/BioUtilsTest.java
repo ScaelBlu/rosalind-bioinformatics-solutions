@@ -38,7 +38,7 @@ class BioUtilsTest {
     }
 
     //Exercise 4: Rabbits and Recurrence Relations
-    @ParameterizedTest(name = "Expects {3} population with {2} reproduction rate after {1} month(s)")
+    @ParameterizedTest(name = "Expects {2} population with {1} reproduction rate after {0} month(s)")
     @CsvFileSource(
             resources = "/04-recurrent-population-growth.txt",
             delimiterString = " "
@@ -74,13 +74,19 @@ class BioUtilsTest {
     @Test
     void testRnaTranslation(@InputFile("/08-mRNA-to-translate.txt") BufferedReader mRNA,
                             @InputFile("/08-protein-sequence.txt") String expected) {
-        assertEquals(expected, BioUtils.mRnaTranslator(mRNA, OpenReadingFrame.FIRST, GeneticCodeType.UNIVERSAL, false));
+        assertEquals(expected, BioUtils.mRnaTranslator(
+                mRNA,
+                OpenReadingFrame.FIRST,
+                GeneticCodeType.UNIVERSAL,
+                false
+        ));
     }
 
     //Exercise 9: Finding a Motif in DNA
     @Test
     void testMotifFinder(@InputFile("/09-sequence-and-motif-to-find.txt") BufferedReader input) throws IOException {
-        assertEquals(List.of(31, 60, 131, 179, 300, 317, 338, 345, 352, 359, 409, 527, 631, 649, 656, 741, 748, 806, 836, 843, 859, 880),
+        assertEquals(List.of(31, 60, 131, 179, 300, 317, 338, 345, 352, 359, 409, 527, 631, 649, 656, 741,
+                        748, 806, 836, 843, 859, 880),
                 BioUtils.findAllMotifs(input));
         assertEquals(List.of(2, 4, 10), BioUtils.findAllMotifs("GATATATGCATATACTT", "ATAT"));
     }
@@ -93,7 +99,7 @@ class BioUtilsTest {
     }
 
     //Exercise 11: Mortal Fibonacci Rabbit
-    @ParameterizedTest(name = "Expects {3} population with {2} lifespan after {1} month(s)")
+    @ParameterizedTest(name = "Expects {2} population with {1} lifespan after {0} month(s)")
     @CsvFileSource(
             resources = "/11-mortal-fibonacci-rabbit.txt",
             delimiterString = " "
@@ -122,5 +128,20 @@ class BioUtilsTest {
     void testFindSharedMotif(@InputFile("/test.fasta") BufferedReader fasta,
                              @InputFile("/14-expected.txt") String expected) throws IOException {
         assertEquals(expected, BioUtils.findFirstSharedMotif(fasta));
+    }
+
+    //Exercise 15: Independent Alleles
+    @ParameterizedTest(
+            name ="Expects {2} probability of at least {1} double heterozygote descendant after {0} generation")
+    @CsvFileSource(
+            resources = "/15-independent-alleles.txt",
+            delimiterString = " "
+    )
+    void testCalculateDoubleHeterozygoteProbability(int generation, int atLeast, double expected) {
+        assertEquals(
+                expected,
+                BioUtils.calculateDoubleHeterozygoteProbability(generation, atLeast).doubleValue(),
+                0.00000000001
+        );
     }
 }

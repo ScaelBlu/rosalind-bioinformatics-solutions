@@ -640,4 +640,52 @@ public class BioUtils {
 
         return result;
     }
+
+    //Exercise 15: Independent Alleles
+    /**
+     * Calculates the probability of having at least the specified number of double heterozygous descendants
+     * after the given number of generations, starting from a double heterozygous individual. The two genes are assumed
+     * to be unlinked and to assort independently. Each descendant has exactly two offspring and mates with another
+     * double heterozygous individual. The method uses the binomial distribution and optimizes the calculation by
+     * applying the complementary probability when appropriate.
+     * @param generation the number of generations to consider
+     * @param atLeast the minimum number of double heterozygous descendants required
+     * @return the probability of having at least the specified number of double heterozygous descendants
+     */
+    public static BigDecimal calculateDoubleHeterozygoteProbability(int generation, int atLeast) {
+        final int descendants = (int) Math.pow(2, generation);
+
+        BigDecimal probability;
+        if (atLeast > descendants/2) {
+            probability = BigDecimal.ZERO;
+            for (int heterozygoteCount = atLeast; heterozygoteCount <= descendants; heterozygoteCount++) {
+                probability = probability.add(
+                        probabilityOfExactlyAaBbOffspring(descendants, heterozygoteCount)
+                );
+            }
+        } else {
+            probability = BigDecimal.ONE;
+            for (int heterozygoteCount = 0; heterozygoteCount <= atLeast-1; heterozygoteCount++) {
+                probability = probability.subtract(
+                        probabilityOfExactlyAaBbOffspring(descendants, heterozygoteCount)
+                );
+            }
+        }
+        return probability;
+    }
+
+    /**
+     * Calculates the probability of having exactly the specified number of doubly heterozygous (AaBb) individuals among
+     * the given descendants.
+     * @param descendants the total number of descendants
+     * @param heterozygoteCount the exact number of doubly heterozygous descendants
+     * @return the probability of having exactly the specified number of doubly heterozygous descendants
+     */
+    private static BigDecimal probabilityOfExactlyAaBbOffspring(int descendants, int heterozygoteCount) {
+        final BigDecimal heterozygoteProbability = new BigDecimal("0.25");
+        final BigDecimal counterProbability = BigDecimal.ONE.subtract(heterozygoteProbability);
+        return new BigDecimal(MathUtils.combination(descendants, heterozygoteCount))
+                .multiply(heterozygoteProbability.pow(heterozygoteCount))
+                .multiply(counterProbability.pow(descendants - heterozygoteCount));
+    }
 }
