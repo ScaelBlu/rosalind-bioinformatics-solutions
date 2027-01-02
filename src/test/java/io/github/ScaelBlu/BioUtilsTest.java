@@ -144,4 +144,14 @@ class BioUtilsTest {
                 0.00000000001
         );
     }
+
+    //Exercise 16: Finding a Protein Motif
+    @Test
+    void testFindGlycosylationMotifs(@InputFile("/16-expected.txt") String expected,
+                                     @InputFile("/16-uniprot-protein-identifiers.txt") BufferedReader reader)
+            throws IOException, InterruptedException {
+        final String[] IDs = reader.lines().toArray(String[]::new);
+        assertEquals(expected, BioUtils.findGlycosylationMotifs(IDs));
+
+    }
 }

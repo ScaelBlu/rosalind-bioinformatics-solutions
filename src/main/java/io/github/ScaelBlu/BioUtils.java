@@ -2,10 +2,19 @@ package io.github.ScaelBlu;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
@@ -14,6 +23,14 @@ public class BioUtils {
     public static final Set<Character> RIBONUCLEOTIDES = Set.of('U', 'A', 'G', 'C');
 
     public static final Set<Character> D_RIBONUCLEOTIDES = Set.of('T', 'A', 'G', 'C');
+
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+
+    private final static String UNIPROT_URL_TEMPLATE = "https://rest.uniprot.org/uniprotkb/%s.fasta";
 
 //Exercise 1: Counting DNA Nucleotides
     /**
@@ -551,7 +568,7 @@ public class BioUtils {
         ageGroups[0] = BigInteger.ZERO;
     }
 
-    //Exercise 13: Calculating Expected Offspring
+//Exercise 13: Calculating Expected Offspring
     /**
      * This method simply calculates the expected number of offspring displaying the dominant phenotype under monogenic
      * dominant-recessive inheritance. The input must contain the number of couples for each possible genotype
@@ -570,16 +587,19 @@ public class BioUtils {
         return AA_AA + AA_Aa + AA_aa + Aa_Aa + Aa_aa + aa_aa;
     }
 
-    //Exercise 14: Finding a Shared Motif
+//Exercise 14: Finding a Shared Motif
     /**
      * Finds the first longest common sequence among the FASTA sequences.
      * @param fasta the reader used to read the FASTA file.
      * @return the first longest shared motif found.
      */
     public static String findFirstSharedMotif(BufferedReader fasta) throws IOException {
-        final List<String> sequences = getSequencesFromFasta(fasta);
+        final List<String> sequences = getSequencesFromFasta(fasta)
+                .values()
+                .stream()
+                .sorted(Comparator.comparing(String::length))
+                .toList();
 
-        sequences.sort(Comparator.comparing(String::length));
         final String shortestSequence = sequences.getFirst();
 
         String sharedMotif = "";
@@ -603,25 +623,27 @@ public class BioUtils {
     /**
      * Reads the DNA sequences from FASTA file.
      * @param fasta the reader used to read the FASTA file.
-     * @return the DNA sequences in a list (without tags).
+     * @return the DNA sequences in a map (without tags).
      * @throws IOException if an I/O error occurs.
      */
-    private static List<String> getSequencesFromFasta(BufferedReader fasta) throws IOException {
-        final List<String> sequences = new ArrayList<>();
+    private static Map<String, String> getSequencesFromFasta(BufferedReader fasta) throws IOException {
+        final Map<String, String> sequences = new HashMap<>();
 
         String line;
+        String tag = null;
         final StringBuilder sequence = new StringBuilder();
         while ((line = fasta.readLine()) != null) {
             if (line.startsWith(">")) {
                 if (!sequence.isEmpty()) {
-                    sequences.add(sequence.toString());
+                    sequences.put(tag, sequence.toString());
                     sequence.setLength(0);
                 }
+                tag = line.substring(1);
             } else {
                 sequence.append(line);
             }
         }
-        sequences.add(sequence.toString());
+        sequences.put(tag, sequence.toString());
         return sequences;
     }
 
@@ -641,7 +663,7 @@ public class BioUtils {
         return result;
     }
 
-    //Exercise 15: Independent Alleles
+//Exercise 15: Independent Alleles
     /**
      * Calculates the probability of having at least the specified number of double heterozygous descendants
      * after the given number of generations, starting from a double heterozygous individual. The two genes are assumed
@@ -687,5 +709,83 @@ public class BioUtils {
         return new BigDecimal(MathUtils.combination(descendants, heterozygoteCount))
                 .multiply(heterozygoteProbability.pow(heterozygoteCount))
                 .multiply(counterProbability.pow(descendants - heterozygoteCount));
+    }
+
+//Exercise 16: Finding a Protein Motif
+    /**
+     * Finds all glycosylation motifs and identifies their positions in the corresponding protein sequences. The protein
+     * sequences are automatically downloaded via HTTP from the UniProt database using the provided UniProt IDs.
+     * @param uniProtIDs the unique identifiers of the protein sequences in the UniProt database
+     * @return the UniProt IDs and the starting positions of the glycosylation motifs in the corresponding sequences
+     */
+    public static String findGlycosylationMotifs(String... uniProtIDs) throws IOException, InterruptedException {
+        final Map<String, String> proteins = new TreeMap<>(downloadUniProtSequences(uniProtIDs)); //for sorted results
+        final Pattern glycosylationMotif = Pattern.compile("N[^P][ST][^P]");
+
+        final StringBuilder result = new StringBuilder();
+
+        for (Map.Entry<String, String> protein : proteins.entrySet()) {
+            final Matcher matcher = glycosylationMotif.matcher(protein.getValue());
+            if (matcher.find()) {
+                int startPoint = matcher.start() + 1;   //explicit start point for the next search because the Matcher
+                result.append(protein.getKey())         //"consumes" the matched string when lookahead regex is not used
+                        .append("\n")
+                        .append(startPoint);
+                while (matcher.find(startPoint)) {
+                    startPoint = matcher.start() + 1;
+                    result.append(" ")
+                            .append(startPoint);
+                }
+                result.append("\n");
+            }
+        }
+
+        return result.toString().strip();
+    }
+
+    /**
+     * Constructs URIs from the given UniProt IDs and downloads the corresponding protein sequences via HTTP.
+     * @param uniProtIDs the unique identifiers of the protein sequences in the UniProt database
+     * @return the UniProt ID's and the relevant sequences in a map
+     * @throws IOException if an I/O error occurs during the HTTP request or the response status is not 200 (OK)
+     * @throws InterruptedException if the HTTP request is interrupted
+     */
+    private static Map<String, String> downloadUniProtSequences(String... uniProtIDs)
+            throws IOException, InterruptedException {
+        final StringBuilder fastaBuilder = new StringBuilder();
+
+        for (String uniProtID : uniProtIDs) {
+            final URI uri = URI.create(UNIPROT_URL_TEMPLATE.formatted(uniProtID.split("_")[0]));
+
+            final HttpRequest request = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(20))
+                    .GET()
+                    .build();
+
+            final HttpResponse<String> response = HTTP_CLIENT.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() != 200) {
+                throw new IOException("UniProt returned HTTP " + response.statusCode());
+            }
+
+            final String fastaEntry = changeHeader(response.body(), uniProtID);
+            fastaBuilder.append(fastaEntry).append("\n");
+        }
+
+        final String fasta = fastaBuilder.toString().strip();
+
+        return getSequencesFromFasta(new BufferedReader(new StringReader(fasta)));
+    }
+
+    /**
+     * Changes the header of a FASTA entry to the specified value.
+     * @param fastaEntry the FASTA entry whose header is to be modified
+     * @param uniProtID the UniProt ID to set as the new header
+     * @return the modified FASTA entry
+     */
+    private static String changeHeader(String fastaEntry, String uniProtID) {
+        return fastaEntry.replaceFirst("^.*", ">" + uniProtID);
     }
 }
